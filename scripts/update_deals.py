@@ -51,6 +51,7 @@ def fetch_deals() -> list[dict[str, Any]]:
     resp.raise_for_status()
 
     soup = BeautifulSoup(resp.text, "html.parser")
+    print(f"Status: {resp.status_code}, HTML length: {len(resp.text)}, Cards found: {len(soup.select('div[data-asin], div.s-result-item'))}")
     if "captcha" in resp.text.lower() or "validatecaptcha" in resp.text.lower():
         print("Amazon returned a CAPTCHA page; skipping update.")
         return []
