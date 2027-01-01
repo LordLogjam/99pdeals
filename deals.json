@@ -1,56 +1,167 @@
-[
-  {
-    "title": "Children of Time",
-    "author": "Adrian Tchaikovsky",
-    "genre": "Sci-Fi",
-    "price": 0.99,
-    "rating": 4.5,
-    "reviews": 18420,
-    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
-  },
-  {
-    "title": "Dungeon Crawler Carl",
-    "author": "Matt Dinniman",
-    "genre": "Fantasy",
-    "price": 0.99,
-    "rating": 4.7,
-    "reviews": 14200,
-    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
-  },
-  {
-    "title": "Slow Horses",
-    "author": "Mick Herron",
-    "genre": "Thriller",
-    "price": 0.99,
-    "rating": 4.3,
-    "reviews": 22150,
-    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
-  },
-  {
-    "title": "Small Gods",
-    "author": "Terry Pratchett",
-    "genre": "Fantasy",
-    "price": 0.99,
-    "rating": 4.6,
-    "reviews": 9840,
-    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
-  },
-  {
-    "title": "The Thursday Murder Club",
-    "author": "Richard Osman",
-    "genre": "Crime",
-    "price": 0.99,
-    "rating": 4.4,
-    "reviews": 65300,
-    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
-  },
-  {
-    "title": "Project Hail Mary",
-    "author": "Andy Weir",
-    "genre": "Sci-Fi",
-    "price": 0.99,
-    "rating": 4.8,
-    "reviews": 41200,
-    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
-  }
-]
+{
+  "updated": "2027-01-01",
+  "deals": [
+    {
+      "title": "Hidden Pictures",
+      "author": "Jason Rekulak Mallory is delighted to have a new job looking after gorgeous four-year-old, Teddy",
+      "genre": "Horror",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B09F61MFHW"
+    },
+    {
+      "title": "Caught Up In You",
+      "author": "Colee Firman She's not looking for love",
+      "genre": "Romance",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B00R1GE9MQ"
+    },
+    {
+      "title": "Dig Two Graves",
+      "author": "HELEN H",
+      "genre": "Thriller & Mystery",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0CW1KZVC4"
+    },
+    {
+      "title": "Galahad",
+      "author": "Kelly Thomas Seven brothers",
+      "genre": "Romance",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0FFMYR7P6"
+    },
+    {
+      "title": "The Salinger Brothers (Books 1-3)",
+      "author": "Carrie Elks Three brothers",
+      "genre": "Romance",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0FQCJT2FQ"
+    },
+    {
+      "title": "Reckless Love",
+      "author": "W",
+      "genre": "Romance",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0G5BQRDQD"
+    },
+    {
+      "title": "Psycho",
+      "author": "C.J",
+      "genre": "Romance",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0CW1BL2DB"
+    },
+    {
+      "title": "Marmalade's First Murder",
+      "author": "R.E",
+      "genre": "General Fiction",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0G4WM424Z"
+    },
+    {
+      "title": "One Last Child",
+      "author": "Anni Taylor Five long-missing children are about to be RETURNED",
+      "genre": "Thriller & Mystery",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0838J8GN6"
+    },
+    {
+      "title": "Planet Urth",
+      "author": "Jennifer Martucci She’s spent her life in hiding",
+      "genre": "Science Fiction",
+      "price": 0.0,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B00FKKWQXY"
+    },
+    {
+      "title": "Black Bag",
+      "author": "Luke Kennard A penniless and out-of-work actor picks up a job working for Dr Blend, a university professor who is conducting a psychological experiment",
+      "genre": "Literary Fiction",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0F1LHMTGZ"
+    },
+    {
+      "title": "The Trial",
+      "author": "Rob Rinder When hero policeman Grant Cliveden dies from a poisoning in the Old Bailey, it threatens to shake the country to its core",
+      "genre": "Thriller & Mystery",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B09R6TC7Y8"
+    },
+    {
+      "title": "Anxious People",
+      "author": "Fredrik Backman It's New Year's Eve and House Tricks estate agents are hosting an open viewing in an up-market apartment when an incompetent bank robber rushes in and politely takes everyone hostage",
+      "genre": "Thriller & Mystery",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B081RGCWTS"
+    },
+    {
+      "title": "The Summons",
+      "author": "John Grisham Ray Atlee teaches law at the University of Virginia",
+      "genre": "Thriller & Mystery",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B003IDMUUY"
+    },
+    {
+      "title": "Careless People",
+      "author": "Sarah Wynn-Williams Sarah Wynn-Williams joined Facebook believing the company could change things for the better",
+      "genre": "General Fiction",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0DZD18WRP"
+    },
+    {
+      "title": "Death's Detective",
+      "author": "Charlotte E",
+      "genre": "Thriller & Mystery",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B00U1HDONC"
+    },
+    {
+      "title": "Three Days in June",
+      "author": "Anne Tyler Weddings aren't just about the happy couple… It’s the day before her daughter’s wedding and things are not going well for Gail Baines",
+      "genre": "Literary Fiction",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0D4YBVVSL"
+    },
+    {
+      "title": "A Heist Before Bedtime",
+      "author": "Richard Coles Dastardly heists, daring escapes and bungled burglaries: a hilarious collection of twelve TRUE crime stories for kids! Did you know that Albert Einstein's brain was stolen? Or the true tale of the million-dollar McDonald's heist? And the story of the maple syrup mystery? Discover all about these scrapes, escapes and more in this collection of twelve super silly and utterly unbelievable true stories! These unbelievable true stories will entertain all readers aged 9+.",
+      "genre": "Mystery",
+      "price": 0.99,
+      "rating": 0.0,
+      "reviews": 0,
+      "url": "https://www.amazon.co.uk/dp/B0FCTLZCTK"
+    }
+  ]
+}
