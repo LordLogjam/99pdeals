@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Children of Time",
+    "author": "Adrian Tchaikovsky",
+    "genre": "Sci-Fi",
+    "price": 0.99,
+    "rating": 4.5,
+    "reviews": 18420,
+    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+  },
+  {
+    "title": "Dungeon Crawler Carl",
+    "author": "Matt Dinniman",
+    "genre": "Fantasy",
+    "price": 0.99,
+    "rating": 4.7,
+    "reviews": 14200,
+    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+  },
+  {
+    "title": "Slow Horses",
+    "author": "Mick Herron",
+    "genre": "Thriller",
+    "price": 0.99,
+    "rating": 4.3,
+    "reviews": 22150,
+    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+  },
+  {
+    "title": "Small Gods",
+    "author": "Terry Pratchett",
+    "genre": "Fantasy",
+    "price": 0.99,
+    "rating": 4.6,
+    "reviews": 9840,
+    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+  },
+  {
+    "title": "The Thursday Murder Club",
+    "author": "Richard Osman",
+    "genre": "Crime",
+    "price": 0.99,
+    "rating": 4.4,
+    "reviews": 65300,
+    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+  },
+  {
+    "title": "Project Hail Mary",
+    "author": "Andy Weir",
+    "genre": "Sci-Fi",
+    "price": 0.99,
+    "rating": 4.8,
+    "reviews": 41200,
+    "url": "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+  }
+]
