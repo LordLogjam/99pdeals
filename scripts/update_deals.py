@@ -87,6 +87,7 @@ def map_categories_to_genre(raw_text: str) -> str:
         (["biography", "memoir", "autobiography"], "Biography"),
         (["nonfiction", "non-fiction", "self-help", "business"], "Non-Fiction"),
         (["fiction"], "General Fiction"),
+        (["sport", "football", "soccer"], "Sports"),
     ]
     for keywords, label in mapping:
         if any(kw in lower for kw in keywords):
@@ -95,53 +96,46 @@ def map_categories_to_genre(raw_text: str) -> str:
 
 
 def lookup_genre_openlibrary(title: str, author: str) -> str:
-    """Fallback lookup using Google Books first, then Open Library."""
-    primary_author = author.split(",")[0].strip() if author and author != "Unknown Author" else ""
-    plain_query = f"{title} {primary_author}".strip()
+    """Fallback lookup using Open Library with title-cleaning and keyword hints."""
+    # Strip parenthetical series text like "(Olivia Cruz Book 1)" for better matching
+    clean_title = re.sub(r"\s*\([^)]*\)", "", title).strip()
+    primary_author = (
+        author.split(",")[0].strip()
+        if author and author != "Unknown Author"
+        else ""
+    )
 
-    # 1. Try Google Books API with broader query
-    try:
-        resp = requests.get(
-            "https://www.googleapis.com/books/v1/volumes",
-            params={"q": plain_query, "maxResults": 1},
-            headers=HEADERS,
-            timeout=8,
-        )
-        if resp.status_code != 200:
-            print(f"  [Genre] Google Books HTTP {resp.status_code} for '{title}'")
-        else:
-            items = resp.json().get("items") or []
-            if items:
-                categories = items[0].get("volumeInfo", {}).get("categories", [])
-                if categories:
-                    genre = map_categories_to_genre(" | ".join(categories))
-                    if genre != "Kindle Deal":
-                        print(f"  [Genre] Google Books '{title}' -> {genre} ({categories})")
-                        return genre
-    except Exception as exc:
-        print(f"  [Genre] Google Books error for '{title}': {exc}")
+    # 1. Open Library search requesting subject tags explicitly
+    for query in [
+        f"{clean_title} {primary_author}".strip(),
+        clean_title,
+    ]:
+        if not query:
+            continue
+        try:
+            resp = requests.get(
+                "https://openlibrary.org/search.json",
+                params={"q": query, "fields": "title,subject", "limit": 1},
+                headers=HEADERS,
+                timeout=8,
+            )
+            if resp.status_code == 200:
+                docs = resp.json().get("docs") or []
+                if docs:
+                    subjects = " | ".join(docs[0].get("subject", [])[:30])
+                    if subjects:
+                        genre = map_categories_to_genre(subjects)
+                        if genre != "Kindle Deal":
+                            print(f"  [Genre] Open Library '{title}' -> {genre}")
+                            return genre
+        except Exception as exc:
+            print(f"  [Genre] Open Library error for '{title}': {exc}")
 
-    # 2. Fallback to Open Library with broader query
-    try:
-        resp = requests.get(
-            "https://openlibrary.org/search.json",
-            params={"q": plain_query, "limit": 1},
-            headers=HEADERS,
-            timeout=8,
-        )
-        if resp.status_code != 200:
-            print(f"  [Genre] Open Library HTTP {resp.status_code} for '{title}'")
-        else:
-            docs = resp.json().get("docs") or []
-            if docs:
-                subjects = " | ".join(docs[0].get("subject", [])[:25])
-                if subjects:
-                    genre = map_categories_to_genre(subjects)
-                    if genre != "Kindle Deal":
-                        print(f"  [Genre] Open Library '{title}' -> {genre}")
-                        return genre
-    except Exception as exc:
-        print(f"  [Genre] Open Library error for '{title}': {exc}")
+    # 2. Quick keyword fallback on the title itself for obvious categories
+    lower_title = title.lower()
+    if any(kw in lower_title for kw in ["football", "soccer", "world cup", "united", "goals", "injury time"]):
+        print(f"  [Genre] Keyword '{title}' -> Sports")
+        return "Sports"
 
     print(f"  [Genre] No match for '{title}' by '{author}'")
     return "Kindle Deal"
