@@ -168,7 +168,9 @@ def extract_title_and_author(link_el, full_text: str) -> tuple[str, str]:
 
     author_match = re.search(r"\bby\s+([^|•·\n]+)", full_text, flags=re.IGNORECASE)
     author = author_match.group(1).strip() if author_match else "Unknown Author"
-    author = re.split(r"\s{2,}|\.\s+[A-Z]|£", author)[0].strip()
+    author = re.split(r"\s{2,}|\.\s+[A-Z]|£|Â|\xa0", author)[0].strip()
+    # Also remove any stray non-ASCII junk at the very end
+    author = re.sub(r"[\sÂ\xa0·•|,-]+$", "", author).strip()
 
     return title, author
 
@@ -230,6 +232,7 @@ def fetch_deals() -> list[dict[str, Any]]:
         try:
             resp = requests.get(url, headers=HEADERS, timeout=20)
             resp.raise_for_status()
+            resp.encoding = "utf-8"
             found = parse_amazon_links(resp.text, seen_asins)
             print(f"{label}: added {len(found)} new deals (status {resp.status_code}).")
             all_deals.extend(found)
