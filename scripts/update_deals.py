@@ -1,8 +1,10 @@
 """
-Fetches daily UK £0.99 Kindle deals from KindofBook UK (https://uk.kindofbook.com/)
-and writes them to deals.json.
+Fetches daily UK £0.99 Kindle deals from multiple aggregators:
+- KindofBook UK (homepage + /deals)
+- Kindle Daily Deal UK (kindledailydeal.co.uk)
 
-If the fetch fails or returns no deals, the existing deals.json is kept intact.
+Merges and deduplicates by ASIN, then writes them to deals.json.
+If all fetches fail or return no deals, the existing deals.json is kept intact.
 """
 
 from __future__ import annotations
@@ -19,7 +21,12 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "deals.json"
 
-FEED_URL = "https://uk.kindofbook.com/"
+FEED_URLS = [
+    ("KindofBook UK (home)", "https://uk.kindofbook.com/"),
+    ("KindofBook UK (/deals)", "https://uk.kindofbook.com/deals"),
+    ("Kindle Daily Deal UK", "https://kindledailydeal.co.uk/"),
+]
+
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -65,19 +72,17 @@ def extract_genre(text: str) -> str:
 
 
 def extract_title_and_author(link_el, full_text: str) -> tuple[str, str]:
-    # Prefer structured heading tag inside the card if present
     title_el = link_el.find(["h1", "h2", "h3", "h4"])
     if title_el:
         title = title_el.get_text(" ", strip=True)
     else:
-        # Strip leading discount/bestseller/genre prefixes, then take text before " by "
         cleaned = re.sub(r"^-\s*\d+\s*%\s*", "", full_text)
         cleaned = re.sub(r"Bestseller\s*[·•]?\s*", "", cleaned, flags=re.IGNORECASE)
-        for g in KNOWN_GENRES:
-            cleaned = re.sub(rf"^{re.escape(g)}\s*[·•]?\s*", "", cleaned, flags=re.IGNORECASE)
-        # Run a second pass in case there were two genres (e.g. "Romance · Humour")
-        for g in KNOWN_GENRES:
-            cleaned = re.sub(rf"^{re.escape(g)}\s*[·•]?\s*", "", cleaned, flags=re.IGNORECASE)
+        for _ in range(2):
+            for g in KNOWN_GENRES:
+                cleaned = re.sub(
+                    rf"^{re.escape(g)}\s*[·•]?\s*", "", cleaned, flags=re.IGNORECASE
+                )
 
         if " by " in cleaned:
             title = cleaned.split(" by ", 1)[0].strip(" ·•|-")
@@ -86,23 +91,18 @@ def extract_title_and_author(link_el, full_text: str) -> tuple[str, str]:
 
     author_match = re.search(r"\bby\s+([^|•·\n]+)", full_text, flags=re.IGNORECASE)
     author = author_match.group(1).strip() if author_match else "Unknown Author"
-    # Trim blurb text if author string captured extra sentences
     author = re.split(r"\s{2,}|\.\s+[A-Z]|£", author)[0].strip()
 
     return title, author
 
 
-def fetch_deals() -> list[dict[str, Any]]:
-    resp = requests.get(FEED_URL, headers=HEADERS, timeout=20)
-    resp.raise_for_status()
-
-    soup = BeautifulSoup(resp.text, "html.parser")
+def parse_amazon_links(html: str, seen_asins: set[str]) -> list[dict[str, Any]]:
+    soup = BeautifulSoup(html, "html.parser")
     results: list[dict[str, Any]] = []
-    seen_asins: set[str] = set()
 
     for link_el in soup.find_all("a", href=True):
         href = link_el["href"]
-        asin_match = re.search(r"amazon\.co\.uk/dp/([A-Z0-9]{10})", href)
+        asin_match = re.search(r"amazon\.co\.uk/(?:dp|gp/product)/([A-Z0-9]{10})", href)
         if not asin_match:
             continue
 
@@ -112,10 +112,11 @@ def fetch_deals() -> list[dict[str, Any]]:
 
         full_text = link_el.get_text(" ", strip=True)
         price = parse_price(full_text)
-        if price is None:
-            # Check parent container in case the price sits just outside the <a> tag
-            parent_text = link_el.parent.get_text(" ", strip=True) if link_el.parent else ""
+        if price is None and link_el.parent:
+            parent_text = link_el.parent.get_text(" ", strip=True)
             price = parse_price(parent_text)
+            if not full_text:
+                full_text = parent_text
 
         if price is None or price > 0.99:
             continue
@@ -140,12 +141,25 @@ def fetch_deals() -> list[dict[str, Any]]:
     return results
 
 
+def fetch_deals() -> list[dict[str, Any]]:
+    all_deals: list[dict[str, Any]] = []
+    seen_asins: set[str] = set()
+
+    for label, url in FEED_URLS:
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=20)
+            resp.raise_for_status()
+            found = parse_amazon_links(resp.text, seen_asins)
+            print(f"{label}: added {len(found)} new deals (status {resp.status_code}).")
+            all_deals.extend(found)
+        except Exception as exc:
+            print(f"{label}: failed ({exc}); continuing with remaining feeds.")
+
+    return all_deals
+
+
 def main() -> None:
-    try:
-        deals = fetch_deals()
-    except Exception as exc:
-        print(f"Fetch failed ({exc}); keeping existing {OUTPUT_FILE.name}.")
-        return
+    deals = fetch_deals()
 
     if not deals:
         print(f"No 99p deals parsed; keeping existing {OUTPUT_FILE.name}.")
@@ -155,8 +169,10 @@ def main() -> None:
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "deals": deals,
     }
-    OUTPUT_FILE.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Wrote {len(deals)} deals to {OUTPUT_FILE.name}.")
+    OUTPUT_FILE.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    print(f"Wrote {len(deals)} total unique deals to {OUTPUT_FILE.name}.")
 
 
 if __name__ == "__main__":
