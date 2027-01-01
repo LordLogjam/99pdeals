@@ -96,20 +96,20 @@ def map_categories_to_genre(raw_text: str) -> str:
 
 def lookup_genre_openlibrary(title: str, author: str) -> str:
     """Fallback lookup using Google Books first, then Open Library."""
-    query_parts = [f"intitle:{title}"]
-    if author and author != "Unknown Author":
-        query_parts.append(f"inauthor:{author}")
-    gb_query = "+".join(query_parts)
+    primary_author = author.split(",")[0].strip() if author and author != "Unknown Author" else ""
+    plain_query = f"{title} {primary_author}".strip()
 
-    # 1. Try Google Books API (no key needed)
+    # 1. Try Google Books API with broader query
     try:
         resp = requests.get(
             "https://www.googleapis.com/books/v1/volumes",
-            params={"q": gb_query, "maxResults": 1},
+            params={"q": plain_query, "maxResults": 1},
             headers=HEADERS,
             timeout=8,
         )
-        if resp.status_code == 200:
+        if resp.status_code != 200:
+            print(f"  [Genre] Google Books HTTP {resp.status_code} for '{title}'")
+        else:
             items = resp.json().get("items") or []
             if items:
                 categories = items[0].get("volumeInfo", {}).get("categories", [])
@@ -118,35 +118,33 @@ def lookup_genre_openlibrary(title: str, author: str) -> str:
                     if genre != "Kindle Deal":
                         print(f"  [Genre] Google Books '{title}' -> {genre} ({categories})")
                         return genre
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"  [Genre] Google Books error for '{title}': {exc}")
 
-    # 2. Fallback to Open Library
-    params: dict[str, Any] = {"title": title, "limit": 1}
-    if author and author != "Unknown Author":
-        params["author"] = author
-
+    # 2. Fallback to Open Library with broader query
     try:
         resp = requests.get(
             "https://openlibrary.org/search.json",
-            params=params,
+            params={"q": plain_query, "limit": 1},
             headers=HEADERS,
             timeout=8,
         )
-        if resp.status_code == 200:
+        if resp.status_code != 200:
+            print(f"  [Genre] Open Library HTTP {resp.status_code} for '{title}'")
+        else:
             docs = resp.json().get("docs") or []
             if docs:
                 subjects = " | ".join(docs[0].get("subject", [])[:25])
-                genre = map_categories_to_genre(subjects)
-                if genre != "Kindle Deal":
-                    print(f"  [Genre] Open Library '{title}' -> {genre}")
-                    return genre
-    except Exception:
-        pass
+                if subjects:
+                    genre = map_categories_to_genre(subjects)
+                    if genre != "Kindle Deal":
+                        print(f"  [Genre] Open Library '{title}' -> {genre}")
+                        return genre
+    except Exception as exc:
+        print(f"  [Genre] Open Library error for '{title}': {exc}")
 
     print(f"  [Genre] No match for '{title}' by '{author}'")
     return "Kindle Deal"
-
 
 def extract_title_and_author(link_el, full_text: str) -> tuple[str, str]:
     title_el = link_el.find(["h1", "h2", "h3", "h4"])
