@@ -25,7 +25,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run deals updater
-        run: python update_deals.py
+        run: python scripts/update_deals.py
 
       - name: Commit updated deals.json
         run: |
