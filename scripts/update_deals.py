@@ -73,8 +73,55 @@ def extract_genre(text: str) -> str:
     return "Kindle Deal"
 
 
+def map_categories_to_genre(raw_text: str) -> str:
+    lower = raw_text.lower()
+    mapping = [
+        (["science fiction", "sci-fi", "cyberpunk", "space opera"], "Sci-Fi"),
+        (["fantasy", "epic fantasy", "urban fantasy", "magic"], "Fantasy"),
+        (["thriller", "suspense", "espionage"], "Thriller"),
+        (["mystery", "detective", "crime"], "Crime"),
+        (["historical fiction", "history"], "Historical Fiction"),
+        (["horror", "gothic", "ghost"], "Horror"),
+        (["romance", "love stories"], "Romance"),
+        (["humor", "humour", "comedy"], "Humour"),
+        (["biography", "memoir", "autobiography"], "Biography"),
+        (["nonfiction", "non-fiction", "self-help", "business"], "Non-Fiction"),
+        (["fiction"], "General Fiction"),
+    ]
+    for keywords, label in mapping:
+        if any(kw in lower for kw in keywords):
+            return label
+    return "Kindle Deal"
+
+
 def lookup_genre_openlibrary(title: str, author: str) -> str:
-    """Fallback lookup using Open Library when the deal card has no genre tag."""
+    """Fallback lookup using Google Books first, then Open Library."""
+    query_parts = [f"intitle:{title}"]
+    if author and author != "Unknown Author":
+        query_parts.append(f"inauthor:{author}")
+    gb_query = "+".join(query_parts)
+
+    # 1. Try Google Books API (no key needed)
+    try:
+        resp = requests.get(
+            "https://www.googleapis.com/books/v1/volumes",
+            params={"q": gb_query, "maxResults": 1},
+            headers=HEADERS,
+            timeout=8,
+        )
+        if resp.status_code == 200:
+            items = resp.json().get("items") or []
+            if items:
+                categories = items[0].get("volumeInfo", {}).get("categories", [])
+                if categories:
+                    genre = map_categories_to_genre(" | ".join(categories))
+                    if genre != "Kindle Deal":
+                        print(f"  [Genre] Google Books '{title}' -> {genre} ({categories})")
+                        return genre
+    except Exception:
+        pass
+
+    # 2. Fallback to Open Library
     params: dict[str, Any] = {"title": title, "limit": 1}
     if author and author != "Unknown Author":
         params["author"] = author
@@ -86,31 +133,18 @@ def lookup_genre_openlibrary(title: str, author: str) -> str:
             headers=HEADERS,
             timeout=8,
         )
-        if resp.status_code != 200:
-            return "Kindle Deal"
-        docs = resp.json().get("docs") or []
-        if not docs:
-            return "Kindle Deal"
-
-        subjects = " | ".join(docs[0].get("subject", [])[:25]).lower()
-        mapping = [
-            (["science fiction", "sci-fi", "cyberpunk", "space opera"], "Sci-Fi"),
-            (["fantasy", "epic fantasy", "urban fantasy", "magic"], "Fantasy"),
-            (["thriller", "suspense", "espionage"], "Thriller"),
-            (["mystery", "detective", "crime"], "Crime"),
-            (["historical fiction", "history"], "Historical Fiction"),
-            (["horror", "gothic", "ghost"], "Horror"),
-            (["romance", "love stories"], "Romance"),
-            (["humor", "humour", "comedy"], "Humour"),
-            (["biography", "memoir", "autobiography"], "Biography"),
-            (["nonfiction", "non-fiction", "self-help", "business"], "Non-Fiction"),
-        ]
-        for keywords, label in mapping:
-            if any(kw in subjects for kw in keywords):
-                return label
+        if resp.status_code == 200:
+            docs = resp.json().get("docs") or []
+            if docs:
+                subjects = " | ".join(docs[0].get("subject", [])[:25])
+                genre = map_categories_to_genre(subjects)
+                if genre != "Kindle Deal":
+                    print(f"  [Genre] Open Library '{title}' -> {genre}")
+                    return genre
     except Exception:
         pass
 
+    print(f"  [Genre] No match for '{title}' by '{author}'")
     return "Kindle Deal"
 
 
