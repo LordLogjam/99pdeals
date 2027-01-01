@@ -3,8 +3,8 @@ Fetches daily UK £0.99 Kindle deals from multiple aggregators:
 - KindofBook UK (homepage + /deals)
 - Kindle Daily Deal UK (kindledailydeal.co.uk)
 
-Merges and deduplicates by ASIN, then writes them to deals.json.
-If all fetches fail or return no deals, the existing deals.json is kept intact.
+Enriches any "Kindle Deal" placeholder genre using the free Open Library API,
+merges and deduplicates by ASIN, then writes them to deals.json.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ FEED_URLS = [
     ("KindofBook UK (home)", "https://uk.kindofbook.com/"),
     ("KindofBook UK (/deals)", "https://uk.kindofbook.com/deals"),
     ("Kindle Daily Deal UK", "https://kindledailydeal.co.uk/"),
+    ("eReaderIQ UK", "https://uk.ereaderiq.com/"),
 ]
 
 HEADERS = {
@@ -65,9 +66,51 @@ def parse_price(text: str) -> float | None:
 
 
 def extract_genre(text: str) -> str:
+    lower = text.lower()
     for candidate in KNOWN_GENRES:
-        if candidate.lower() in text.lower():
+        if candidate.lower() in lower:
             return candidate
+    return "Kindle Deal"
+
+
+def lookup_genre_openlibrary(title: str, author: str) -> str:
+    """Fallback lookup using Open Library when the deal card has no genre tag."""
+    params: dict[str, Any] = {"title": title, "limit": 1}
+    if author and author != "Unknown Author":
+        params["author"] = author
+
+    try:
+        resp = requests.get(
+            "https://openlibrary.org/search.json",
+            params=params,
+            headers=HEADERS,
+            timeout=8,
+        )
+        if resp.status_code != 200:
+            return "Kindle Deal"
+        docs = resp.json().get("docs") or []
+        if not docs:
+            return "Kindle Deal"
+
+        subjects = " | ".join(docs[0].get("subject", [])[:25]).lower()
+        mapping = [
+            (["science fiction", "sci-fi", "cyberpunk", "space opera"], "Sci-Fi"),
+            (["fantasy", "epic fantasy", "urban fantasy", "magic"], "Fantasy"),
+            (["thriller", "suspense", "espionage"], "Thriller"),
+            (["mystery", "detective", "crime"], "Crime"),
+            (["historical fiction", "history"], "Historical Fiction"),
+            (["horror", "gothic", "ghost"], "Horror"),
+            (["romance", "love stories"], "Romance"),
+            (["humor", "humour", "comedy"], "Humour"),
+            (["biography", "memoir", "autobiography"], "Biography"),
+            (["nonfiction", "non-fiction", "self-help", "business"], "Non-Fiction"),
+        ]
+        for keywords, label in mapping:
+            if any(kw in subjects for kw in keywords):
+                return label
+    except Exception:
+        pass
+
     return "Kindle Deal"
 
 
@@ -111,9 +154,9 @@ def parse_amazon_links(html: str, seen_asins: set[str]) -> list[dict[str, Any]]:
             continue
 
         full_text = link_el.get_text(" ", strip=True)
+        parent_text = link_el.parent.get_text(" ", strip=True) if link_el.parent else ""
         price = parse_price(full_text)
-        if price is None and link_el.parent:
-            parent_text = link_el.parent.get_text(" ", strip=True)
+        if price is None and parent_text:
             price = parse_price(parent_text)
             if not full_text:
                 full_text = parent_text
@@ -125,12 +168,16 @@ def parse_amazon_links(html: str, seen_asins: set[str]) -> list[dict[str, Any]]:
         if not title:
             continue
 
+        genre = extract_genre(f"{full_text} {parent_text}")
+        if genre == "Kindle Deal":
+            genre = lookup_genre_openlibrary(title, author)
+
         seen_asins.add(asin)
         results.append(
             {
                 "title": title,
                 "author": author,
-                "genre": extract_genre(full_text),
+                "genre": genre,
                 "price": price,
                 "rating": 0.0,
                 "reviews": 0,
