@@ -39,67 +39,16 @@ def parse_price(text: str) -> float | None:
 
 def fetch_deals() -> list[dict[str, Any]]:
     resp = requests.get(FEED_URL, headers=HEADERS, timeout=20)
-    resp.raise_for_status()
-
+    print(f"Status: {resp.status_code}, HTML length: {len(resp.text)}")
     soup = BeautifulSoup(resp.text, "html.parser")
-    results: list[dict[str, Any]] = []
-    seen_titles: set[str] = set()
+    print("Title:", soup.title.get_text(strip=True) if soup.title else "None")
 
-    # Walk each deal link ("View deal") and climb to its enclosing card container
-    for link_el in soup.find_all("a", href=True):
-        link_text = link_el.get_text(" ", strip=True)
-        if "view deal" not in link_text.lower():
-            continue
+    links = soup.find_all("a", href=True)
+    print(f"Total links found: {len(links)}")
+    for a in links[:20]:
+        print("LINK:", repr(a.get_text(" ", strip=True)[:60]), "->", a["href"][:80])
 
-        card = link_el.find_parent(["article", "li", "section"]) or link_el.parent.parent
-        if not card:
-            continue
-
-        full_text = card.get_text(" | ", strip=True)
-        price = parse_price(full_text)
-        if price is None or price > 0.99:
-            continue
-
-        # Extract title from heading tag if present
-        title_el = card.find(["h1", "h2", "h3", "h4"])
-        title = title_el.get_text(" ", strip=True) if title_el else ""
-        if not title or title.lower() in seen_titles:
-            continue
-
-        # Extract author ("by Author Name")
-        author_match = re.search(r"\bby\s+([^|•·\n]+)", full_text, flags=re.IGNORECASE)
-        author = author_match.group(1).strip() if author_match else "Unknown Author"
-
-        # Extract a simple genre label from common tags
-        genre = "Kindle Deal"
-        for candidate in [
-            "Sci-Fi", "Science Fiction", "Fantasy", "Thriller & Mystery",
-            "Thriller", "Crime", "Mystery", "Historical Fiction",
-            "Literary Fiction", "Romance", "Horror", "Non-Fiction",
-            "Action & Adventure", "Humour", "Biography",
-        ]:
-            if candidate.lower() in full_text.lower():
-                genre = candidate
-                break
-
-        href = link_el["href"]
-        url = href if href.startswith("http") else f"https://uk.kindofbook.com{href}"
-
-        seen_titles.add(title.lower())
-        results.append(
-            {
-                "title": title,
-                "author": author,
-                "genre": genre,
-                "price": price,
-                "rating": 0.0,
-                "reviews": 0,
-                "url": url,
-            }
-        )
-
-    return results
-
+    return []
 
 def main() -> None:
     try:
