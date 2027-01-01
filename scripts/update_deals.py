@@ -1,9 +1,8 @@
 """
-Fetches UK 99p Kindle Deals and writes them to deals.json.
+Fetches daily UK 99p Kindle deals from KindofBook UK (https://uk.kindofbook.com/)
+and writes them to deals.json.
 
-Note: Amazon actively rate-limits and uses CAPTCHAs on direct scraping.
-If a fetch is blocked or returns no deals, this script keeps the existing
-deals.json intact so your GitHub Pages site never goes blank.
+If the fetch fails or returns no deals, the existing deals.json is kept intact.
 """
 
 from __future__ import annotations
@@ -20,7 +19,7 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "deals.json"
 
-DEALS_URL = "https://www.amazon.co.uk/Kindle-Deals/b?ie=UTF8&node=3017941031"
+FEED_URL = "https://uk.kindofbook.com/"
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -32,68 +31,69 @@ HEADERS = {
 
 
 def parse_price(text: str) -> float | None:
+    if "free" in text.lower():
+        return 0.0
     match = re.search(r"£\s*(\d+(?:\.\d{1,2})?)", text)
     return float(match.group(1)) if match else None
 
 
-def parse_rating(text: str) -> float:
-    match = re.search(r"(\d+(?:\.\d+)?)\s+out of\s+5", text)
-    return float(match.group(1)) if match else 0.0
-
-
-def parse_reviews(text: str) -> int:
-    digits = re.sub(r"[^\d]", "", text)
-    return int(digits) if digits else 0
-
-
 def fetch_deals() -> list[dict[str, Any]]:
-    resp = requests.get(DEALS_URL, headers=HEADERS, timeout=20)
+    resp = requests.get(FEED_URL, headers=HEADERS, timeout=20)
     resp.raise_for_status()
 
     soup = BeautifulSoup(resp.text, "html.parser")
-    print(f"Status: {resp.status_code}, HTML length: {len(resp.text)}, Cards found: {len(soup.select('div[data-asin], div.s-result-item'))}")
-    if "captcha" in resp.text.lower() or "validatecaptcha" in resp.text.lower():
-        print("Amazon returned a CAPTCHA page; skipping update.")
-        return []
-
     results: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
 
-    for card in soup.select("div[data-asin], div.s-result-item"):
-        title_el = card.select_one("h2 span, .a-text-normal")
-        if not title_el:
-            continue
-        title = title_el.get_text(strip=True)
-        if not title or title.lower() in seen_titles:
+    # Walk each deal link ("View deal") and climb to its enclosing card container
+    for link_el in soup.find_all("a", href=True):
+        link_text = link_el.get_text(" ", strip=True)
+        if "view deal" not in link_text.lower():
             continue
 
-        price_el = card.select_one(".a-price .a-offscreen")
-        price = parse_price(price_el.get_text(strip=True)) if price_el else None
+        card = link_el.find_parent(["article", "li", "section"]) or link_el.parent.parent
+        if not card:
+            continue
+
+        full_text = card.get_text(" | ", strip=True)
+        price = parse_price(full_text)
         if price is None or price > 0.99:
             continue
 
-        author_el = card.select_one(".a-row .a-size-base+ .a-size-base, .a-color-secondary .a-link-normal")
-        author = author_el.get_text(strip=True) if author_el else "Unknown Author"
+        # Extract title from heading tag if present
+        title_el = card.find(["h1", "h2", "h3", "h4"])
+        title = title_el.get_text(" ", strip=True) if title_el else ""
+        if not title or title.lower() in seen_titles:
+            continue
 
-        rating_el = card.select_one("i.a-icon-star-small span, span.a-icon-alt")
-        rating = parse_rating(rating_el.get_text(strip=True)) if rating_el else 0.0
+        # Extract author ("by Author Name")
+        author_match = re.search(r"\bby\s+([^|•·\n]+)", full_text, flags=re.IGNORECASE)
+        author = author_match.group(1).strip() if author_match else "Unknown Author"
 
-        reviews_el = card.select_one("span.a-size-base.s-underline-text")
-        reviews = parse_reviews(reviews_el.get_text(strip=True)) if reviews_el else 0
+        # Extract a simple genre label from common tags
+        genre = "Kindle Deal"
+        for candidate in [
+            "Sci-Fi", "Science Fiction", "Fantasy", "Thriller & Mystery",
+            "Thriller", "Crime", "Mystery", "Historical Fiction",
+            "Literary Fiction", "Romance", "Horror", "Non-Fiction",
+            "Action & Adventure", "Humour", "Biography",
+        ]:
+            if candidate.lower() in full_text.lower():
+                genre = candidate
+                break
 
-        link_el = card.select_one("h2 a, a.a-link-normal")
-        href = link_el.get("href", "") if link_el else ""
-        url = href if href.startswith("http") else f"https://www.amazon.co.uk{href}" if href else DEALS_URL
+        href = link_el["href"]
+        url = href if href.startswith("http") else f"https://uk.kindofbook.com{href}"
 
         seen_titles.add(title.lower())
         results.append(
             {
                 "title": title,
                 "author": author,
-                "genre": "Kindle Deal",
+                "genre": genre,
                 "price": price,
-                "rating": rating,
-                "reviews": reviews,
+                "rating": 0.0,
+                "reviews": 0,
                 "url": url,
             }
         )
